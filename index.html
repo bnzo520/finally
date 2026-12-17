@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>屁屁兔越狱 3D · 双人飞行大冒险</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="game"></canvas>
+
+    <!-- 游戏内 HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-players">
+        <div class="pcard" id="pcard0">
+          <div class="pav p1">1P</div>
+          <div class="pinfo">
+            <div class="pname">奶糖兔</div>
+            <div class="hearts" id="hearts0"></div>
+            <div class="fuel"><div class="fuel-fill p1" id="fuel0"></div></div>
+          </div>
+        </div>
+        <div class="pcard" id="pcard1">
+          <div class="pav p2">2P</div>
+          <div class="pinfo">
+            <div class="pname">棉花兔</div>
+            <div class="hearts" id="hearts1"></div>
+            <div class="fuel"><div class="fuel-fill p2" id="fuel1"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-mid">
+        <div class="hud-level" id="hudLevel">青草遗迹</div>
+        <div class="hud-stats">
+          <span class="hud-star" title="已送达"><i class="ico-star"></i><b id="hudDelivered">0/8</b></span>
+          <span class="hud-carry" title="身上抱着的星核">携带 <b id="hudCarry">0</b></span>
+          <span class="hud-carry" title="已启动的双人机关">机关 <b id="hudCoop">0/3</b></span>
+          <span class="hud-coin"><i class="ico-coin"></i><b id="hudCoins">0</b></span>
+        </div>
+        <div class="hud-depot">
+          <span class="arrow" id="depotArrow"></span>
+          <span class="depot-label">交付点 <b id="depotDist">-</b></span>
+        </div>
+        <div class="hud-hint" id="hudHint">收集星核，送回中央石台</div>
+        <div class="hud-alert" id="hudAlert">
+          <div class="alert-head">
+            <span class="alert-label" id="alertLabel">警卫巡逻</span>
+            <span class="chase-timer" id="chaseTimer"></span>
+          </div>
+          <div class="alert-bar"><div class="alert-fill" id="alertFill"></div></div>
+          <div class="cage-status" id="cageStatus"></div>
+        </div>
+      </div>
+
+      <div class="hud-btns">
+        <button class="icon-btn" id="btnMute" title="音效开关" aria-label="音效开关">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M4 9.5h3.2L12 5.4v13.2L7.2 14.5H4z" fill="currentColor"/>
+            <path class="wave" d="M15.5 8.6a5 5 0 0 1 0 6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path class="wave" d="M18 6.2a8.4 8.4 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path class="mute-line" d="M16 8l6 8M22 8l-6 8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button class="mini-btn" id="btnPause">暂停</button>
+        <button class="mini-btn danger" id="btnHome">返回主界面</button>
+      </div>
+
+      <div class="minimap" id="minimapBox">
+        <canvas id="minimapCanvas" width="220" height="130"></canvas>
+        <div class="minimap-tag">小地图</div>
+      </div>
+    </div>
+
+    <div id="toasts"></div>
+  </div>
+</div>
+
+<!-- 主界面 -->
+<section id="menu" class="screen menu-screen">
+  <div class="menu-glow"></div>
+  <div class="menu-inner">
+    <div class="logo-wrap">
+      <div class="logo-sub">3D 双人同屏 · 放屁飞行大冒险</div>
+      <h1 class="logo"><span>屁</span><span>屁</span><span>兔</span><span>越</span><span>狱</span></h1>
+      <div class="logo-tag">POOT BUNNIES JAILBREAK</div>
+    </div>
+    <div class="menu-btns">
+      <button class="big-btn primary" id="btnStart">开始游戏</button>
+      <button class="big-btn" id="btnShop">商城</button>
+    </div>
+    <div class="menu-foot">
+      <div class="wallet"><i class="ico-coin"></i><span id="menuCoins">0</span></div>
+      <button class="link-btn" id="btnHelp">操作说明</button>
+      <button class="link-btn" id="btnMuteMenu">音效：开</button>
+      <span class="vol-ctl" title="音乐音量">
+        <span class="vol-ico">♪</span>
+        <input type="range" id="musicVol" min="0" max="100" step="1" value="45" aria-label="音乐音量">
+      </span>
+    </div>
+    <div class="menu-controls">
+      <span class="ctrl-pill p1">1P：W / S 前后 · A / D 左右 · 空格放屁</span>
+      <span class="ctrl-pill p2">2P：↑ / ↓ 前后 · ← / → 左右 · / 放屁</span>
+    </div>
+  </div>
+</section>
+
+<!-- 关卡选择 -->
+<section id="levelselect" class="screen panel-screen hidden">
+  <div class="panel wide">
+    <h2 class="panel-title">选择地图</h2>
+    <p class="panel-sub">每张地图都是开放的大场景：8 颗星核散落在各个浮岛上，全部搬回中央石台才算通关。</p>
+    <div class="level-grid">
+      <button class="level-card" data-level="0">
+        <div class="lc-art"><div class="lc-img" style="background-image:url('assets/bg-grass.jpg')"></div><span class="lc-num">1</span></div>
+        <div class="lc-body">
+          <div class="lc-name">青草遗迹</div>
+          <div class="lc-desc">软乎乎的浮空草岛，星核藏在最高的小岛上</div>
+          <div class="lc-meta"><span><i class="ico-star"></i> 8 颗星核</span><span class="best" data-best="grass"></span></div>
+        </div>
+      </button>
+      <button class="level-card" data-level="1">
+        <div class="lc-art"><div class="lc-img" style="background-image:url('assets/bg-desert.jpg')"></div><span class="lc-num">2</span></div>
+        <div class="lc-body">
+          <div class="lc-name">黄沙迷城</div>
+          <div class="lc-desc">沙丘之间空隙很大，起飞前先攒满能量</div>
+          <div class="lc-meta"><span><i class="ico-star"></i> 8 颗星核</span><span class="best" data-best="desert"></span></div>
+        </div>
+      </button>
+      <button class="level-card" data-level="2">
+        <div class="lc-art"><div class="lc-img" style="background-image:url('assets/bg-cave.jpg')"></div><span class="lc-num">3</span></div>
+        <div class="lc-body">
+          <div class="lc-name">幽光洞穴</div>
+          <div class="lc-desc">落差最大的洞穴，冰晶平台会打滑</div>
+          <div class="lc-meta"><span><i class="ico-star"></i> 8 颗星核</span><span class="best" data-best="cave"></span></div>
+        </div>
+      </button>
+    </div>
+    <div class="panel-actions">
+      <button class="ghost-btn" id="btnLevelBack">返回主界面</button>
+    </div>
+  </div>
+</section>
+
+<!-- 商城 -->
+<section id="shop" class="screen panel-screen hidden">
+  <div class="panel wide shop-panel">
+    <div class="shop-head">
+      <h2 class="panel-title">屁屁商城</h2>
+      <div class="wallet big"><i class="ico-coin"></i><span id="shopCoins">0</span></div>
+      <button class="ghost-btn" id="btnShopBack">返回主界面</button>
+    </div>
+    <p class="panel-sub">用闯关捡到的金币兑换服饰，通关后金币才会存进钱包。</p>
+    <div class="shop-tabs">
+      <button class="tab active" data-target="0">1P 奶糖兔</button>
+      <button class="tab" data-target="1">2P 棉花兔</button>
+      <span class="shop-note">已拥有服饰两个角色通用</span>
+    </div>
+    <div class="shop-grid" id="shopGrid"></div>
+  </div>
+</section>
+
+<!-- 操作说明 -->
+<section id="help" class="overlay hidden">
+  <div class="dialog">
+    <h2>怎么玩</h2>
+    <div class="help-grid">
+      <div class="help-row"><b class="p1">1P 奶糖兔</b><span>空格 放屁上升（按住连喷）</span><span>W / S 前后走 · A / D 左右横移</span></div>
+      <div class="help-row"><b class="p2">2P 棉花兔</b><span>/ 或小键盘 0 放屁上升</span><span>↑ / ↓ 前后走 · ← / → 左右横移</span></div>
+    </div>
+    <ul class="help-list">
+      <li>地图是开放的三维大场景：前后、左右、上下都能自由移动，想去哪座浮岛就往哪飞。</li>
+      <li>镜头是抬高了的第三人称俯视，画面以落后的那个角色为下沿，两个人都会留在同一个画面里。</li>
+      <li>远处那道冲天光柱就是中央交付石台，隔着半张地图也能看见，迷路时朝着它飞。</li>
+      <li>地图上散落 8 颗星核，每人最多同时抱 3 颗，抱满就回石台放下，然后再出来找。</li>
+      <li>走进石台的光圈里会自动交付，8 颗全部送回就算通关。</li>
+      <li>有些星核罩在光罩里，必须两个人在机关上各踩一块发光压板，按住一下护罩才会打开。</li>
+      <li>长按放屁键可持续飞行，但会消耗能量；能量耗尽后就放不出屁，要落地休息一会儿才能恢复。</li>
+      <li>掉进浮岛之间的虚空会扣一次机会，然后被送回上一个落脚点，抱着的星核也会掉回原地。</li>
+      <li>踩到尖刺会掉一次机会；两个人每关各有 3 次机会，任意一人用完本局就失败。</li>
+      <li>蘑菇平台会把你弹得更高，冰晶平台则会打滑。</li>
+      <li>两个角色可以互相碰撞借力，踩着同伴能弹得更高。</li>
+      <li>岛上有巡逻的狱警无人机：进入它们地上的黄色警戒圈会累积警报值（放屁推进更容易暴露），警报拉满后警卫会追捕你们。</li>
+      <li>被守卫抓到会被关进中央岛旁的牢笼：队友站在牢笼旁停留 1.5 秒就能把他救出来。如果一个人被关，另一个人独自把 8 颗星核送完也能通关；两个人都被关则越狱失败。</li>
+      <li>当只剩最后两颗星核未送达时，会触发 90 秒全面追捕：必须赶在倒计时结束前把剩下的星核送回中央石台，超时即失败。</li>
+    </ul>
+    <button class="big-btn primary" id="btnHelpClose">知道啦</button>
+  </div>
+</section>
+
+<!-- 暂停 -->
+<section id="pause" class="overlay hidden">
+  <div class="dialog">
+    <h2>暂停中</h2>
+    <p class="dialog-sub">喘口气，屁屁还能再飞。</p>
+    <div class="dialog-btns">
+      <button class="big-btn primary" id="btnResume">继续游戏</button>
+      <button class="big-btn" id="btnRestart">重开本关（清空本局）</button>
+      <button class="big-btn danger-outline" id="btnPauseHome">返回主界面</button>
+    </div>
+    <div class="vol-ctl pause-vol">
+      <span>音乐音量</span>
+      <input type="range" id="pauseMusicVol" min="0" max="100" step="1" value="45" aria-label="音乐音量">
+    </div>
+    <p class="tip">返回主界面会丢掉本局送达的星核和捡到的金币。</p>
+  </div>
+</section>
+
+<!-- 通关 -->
+<section id="clear" class="overlay hidden">
+  <div class="dialog clear-dialog">
+    <div class="clear-badge"><i class="ico-star big"></i></div>
+    <h2 id="clearTitle">关卡通关！</h2>
+    <p class="dialog-sub" id="clearSub">屁屁飞得漂亮！</p>
+    <div class="stat-rows">
+      <div><span>送达星核</span><b id="clearStars">8 / 8</b></div>
+      <div><span>局内金币</span><b id="clearCoins">+0</b></div>
+      <div><span>星核奖励</span><b id="clearBonus">+0</b></div>
+      <div><span>钱包余额</span><b id="clearWallet">0</b></div>
+    </div>
+    <div class="dialog-btns row">
+      <button class="big-btn primary" id="btnNext">下一关</button>
+      <button class="big-btn" id="btnReplay">再玩一次</button>
+      <button class="big-btn" id="btnClearHome">返回主界面</button>
+    </div>
+  </div>
+</section>
+
+<!-- 失败 -->
+<section id="fail" class="overlay hidden">
+  <div class="dialog fail-dialog">
+    <h2 id="failTitle">机会用完了！</h2>
+    <p class="dialog-sub" id="failSub">有一位小伙伴的 3 次机会全部用完，本局送达的星核已清空。</p>
+    <div class="stat-rows">
+      <div><span>已送达</span><b id="failStars">0</b></div>
+      <div><span>丢失金币</span><b id="failCoins">0</b></div>
+    </div>
+    <div class="dialog-btns">
+      <button class="big-btn primary" id="btnRetry">重试本关</button>
+      <button class="big-btn" id="btnFailHome">返回主界面</button>
+    </div>
+  </div>
+</section>
+
+<!-- 返回确认 -->
+<section id="confirm" class="overlay hidden">
+  <div class="dialog">
+    <h2>返回主界面？</h2>
+    <p class="dialog-sub">本局送达的星核和捡到的金币会全部丢失，已存进钱包的金币不受影响。</p>
+    <div class="dialog-btns row">
+      <button class="big-btn primary" id="btnConfirmYes">确定返回</button>
+      <button class="big-btn" id="btnConfirmNo">继续游戏</button>
+    </div>
+  </div>
+</section>
+
+<script src="assets/three.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/art.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/art3d.js"></script>
+<script src="js/scene3d.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main3d.js"></script>
+</body>
+</html>
